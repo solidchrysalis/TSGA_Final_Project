@@ -1,0 +1,8 @@
+- dataset=CUB
+- image_height=84
+- image_width=84
+- n_support=2
+- pseudo=shuffle
+- loss=false
+- adapter=false
+- mamlpp=false

@@ -1,0 +1,2 @@
+run,model,n_tasks,acc,acc_ci95,auroc,auroc_ci95
+K2_cub-ocmaml-k2_12137042,best,600,77.46,1.00,85.25,0.94

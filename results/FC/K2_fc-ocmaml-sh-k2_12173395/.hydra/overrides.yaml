@@ -1,0 +1,6 @@
+- dataset=FC
+- n_support=2
+- pseudo=shuffle
+- loss=false
+- adapter=false
+- mamlpp=false

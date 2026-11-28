@@ -1,0 +1,7 @@
+- dataset=FC
+- n_support=2
+- pseudo=mix
+- pseudo_weight=0.25
+- loss=false
+- adapter=false
+- mamlpp=false

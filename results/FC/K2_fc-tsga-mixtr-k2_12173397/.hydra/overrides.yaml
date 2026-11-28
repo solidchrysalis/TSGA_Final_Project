@@ -1,0 +1,4 @@
+- dataset=FC
+- n_support=2
+- pseudo=mix
+- pseudo_at_test=false
