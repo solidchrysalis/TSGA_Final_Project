@@ -1,0 +1,5 @@
+- dataset=CIFAR
+- n_support=10
+- loss=false
+- adapter=false
+- mamlpp=false

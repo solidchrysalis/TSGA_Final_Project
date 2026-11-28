@@ -1,0 +1,2 @@
+run,model,n_tasks,acc,acc_ci95,auroc,auroc_ci95
+K10_fc-ocmaml-k10_12126126,best,600,67.33,0.99,73.72,1.14

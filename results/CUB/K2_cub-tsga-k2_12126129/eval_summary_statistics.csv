@@ -1,0 +1,2 @@
+run,model,n_tasks,acc,acc_ci95,auroc,auroc_ci95
+K2_cub-tsga-k2_12126129,best,600,81.47,0.97,88.40,0.87

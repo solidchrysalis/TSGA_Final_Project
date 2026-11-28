@@ -1,0 +1,2 @@
+params,epoch,best_val,test_acc,test_std,last_acc,last_std,test_ci95,last_ci95,test_auroc,test_auroc_ci95,last_auroc,last_auroc_ci95
+113602.00,197,68.41,70.54,13.19,69.28,13.13,1.06,1.05,76.86,1.12,75.62,1.16

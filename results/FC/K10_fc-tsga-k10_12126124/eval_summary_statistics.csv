@@ -1,0 +1,2 @@
+run,model,n_tasks,acc,acc_ci95,auroc,auroc_ci95
+K10_fc-tsga-k10_12126124,best,600,70.93,1.01,76.72,1.08

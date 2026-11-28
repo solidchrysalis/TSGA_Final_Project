@@ -1,0 +1,3 @@
+- dataset=FC
+- n_support=2
+- pseudo=mix
