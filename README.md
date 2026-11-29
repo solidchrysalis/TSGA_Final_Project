@@ -84,7 +84,8 @@ gaps here rather than guess at them.
   only. This is the paper's own "label-only" ablation (its Table 6: 81.46 / 76.18 on CIFAR-FS at K = 10 / 2).
 - **Adapter:** no learned relative positional encoding (described in the paper); hidden size 32 here vs 4 or 8 in the
   paper (its Table 7 shows little sensitivity).
-- **Outer loss:** the final inner step's query loss only; the paper uses a weighted multi-step loss.
+- **Outer loss:** by default the final inner step's query loss only; the paper's weighted multi-step loss is available
+  with `multi_step_loss=true` (the annealing length `msl_epochs=30` is our choice).
 - **Unreported values we had to choose:** query size 20, initial inner lr 0.01.
 - **Omniglot** (not run here) uses the Vinyals split; the paper splits by alphabet (25/5/20).
 
@@ -164,47 +165,86 @@ OC-MAML 80.16 / 88.18.
 **Limitations.** One seed per setting; the pseudo-anomaly ablation covers K = 2 on the two new datasets (plus `mix` at
 K = 10); the code is the paper's label-only variant (see above), so the absolute numbers are not the full TSGA.
 
-## Reproducing
+## How to run
 
-**Setup (Explorer cluster):**
+All commands are for Northeastern's Explorer cluster and are run **from the repo root**. Training and installs run in
+Slurm jobs, not on the login node.
+
+**1. Get the code and choose where data and outputs go.**
 ```bash
-mkdir -p /scratch/$USER/tsga/logs
-sbatch scripts/setup_env_uv.sh                                    # uv venv at ~/venvs/tsga
-sbatch scripts/slurm/download.sbatch cifarfs fc100 cub            # -> /projects/ML_Small_Data/$USER/tsga/data
+git clone https://github.com/solidchrysalis/TSGA_Final_Project.git
+cd TSGA_Final_Project
+export TSGA_DATA=/scratch/$USER/tsga/data        # datasets
+export TSGA_OUT=/scratch/$USER/tsga/outputs      # run folders
+mkdir -p /scratch/$USER/tsga/logs                # job logs; must exist before the first sbatch
 ```
-Set `TSGA_DATA` / `TSGA_OUT` to use other data/output roots. `scripts/setup_env.sh` is the original conda alternative.
+Run the two `export` lines in every new shell. Without them the Slurm scripts use `/projects/ML_Small_Data/$USER/tsga/`
+while a direct `python tsga.py` reads `/scratch/$USER/tsga/data`. Scratch is purged periodically, so copy results you
+want to keep.
 
-**Datasets:**
-
-| `dataset=` | Data | Image size overrides | In paper? |
-|---|---|---|---|
-| `CIFAR` | CIFAR-FS (64/16/20 classes) | defaults (32x32, 3 ch) | yes |
-| `MIN` | miniImageNet (64/16/20) | `image_height=84 image_width=84` | yes |
-| `OMN` | Omniglot (Vinyals split; the paper uses 25/5/20 alphabets) | `image_channels=1 image_height=28 image_width=28` | yes |
-| `FC` | FC100 (CIFAR-100 split by superclass, 60/20/20 classes) | defaults (32x32) | **no** |
-| `CUB` | CUB-200-2011 birds (100/50/50 species) | `image_height=84 image_width=84` | **no** |
-
-**Single runs** (all arguments are Hydra overrides of `conf/config.yaml`):
+**2. Build the environment (once).** The scripts expect [uv](https://docs.astral.sh/uv/) at `~/.local/bin/uv` and create
+a venv in `~/venvs/tsga`.
 ```bash
-python tsga.py dataset=CIFAR n_support=10
-python tsga.py dataset=CUB image_height=84 image_width=84 n_support=2 pseudo=mix
-sbatch -J fc100-k10 scripts/slurm/train.sbatch dataset=FC n_support=10    # on Explorer
+curl -LsSf https://astral.sh/uv/install.sh | sh  # skip if ~/.local/bin/uv exists
+sbatch scripts/setup_env_uv.sh                   # log ends in SETUP_DONE
 ```
-Other ablations: `loss=false` (no loss network), `adapter=false` (no adapter); `loss=false adapter=false mamlpp=false`
-is OC-MAML.
+`scripts/setup_env.sh` is a conda alternative; `train.sbatch` and `eval.sbatch` call `~/venvs/tsga/bin/python`, so
+edit that path if you use it.
 
-**Sweeps** (queue-aware; re-run until all are submitted; default 5 h limit, override with `TIME=`):
+**3. Download the data** (once; wait for step 2 to finish). Names: `cifarfs fc100 cub omniglot miniimagenet`.
+```bash
+sbatch scripts/slurm/download.sbatch cifarfs fc100 cub
+```
+
+**4. Train.** One run is 200 epochs and ends with the test on 600 tasks. TSGA takes about 2.2 to 3.4 h on a V100, so
+override the script's 2 h `gpu-short` limit:
+```bash
+sbatch -p gpu -t 05:00:00 -J cifar-k10 scripts/slurm/train.sbatch dataset=CIFAR n_support=10
+```
+All arguments after the script name are Hydra overrides of `conf/config.yaml`:
+
+| What | Overrides |
+|---|---|
+| CIFAR-FS | `dataset=CIFAR` |
+| FC100 | `dataset=FC` |
+| CUB-200 | `dataset=CUB image_height=84 image_width=84` |
+| Omniglot | `dataset=OMN image_channels=1 image_height=28 image_width=28` |
+| miniImageNet | `dataset=MIN image_height=84 image_width=84` (allow more time) |
+| Shot count | `n_support=2` or `n_support=10` |
+| OC-MAML baseline | `loss=false adapter=false mamlpp=false` |
+| Ablations | `loss=false` (no loss network), `adapter=false` (no adapter) |
+| Pseudo-anomalies | `pseudo=cutpaste`, `shuffle` or `mix`; `pseudo_weight=0.25`; `pseudo_at_test=false` |
+| Multi-step outer loss | `multi_step_loss=true` (`msl_epochs=30`) |
+| Query size | `n_query=20` is the default (10 normal + 10 anomalous). Omniglot cannot go above `20` at `n_support=10` |
+| Seed | `seed=1` |
+
+For a quick check in an interactive GPU session:
+```bash
+srun -p gpu --gres=gpu:1 --cpus-per-task=4 --mem=16G -t 00:30:00 --pty bash
+# then, on the compute node, from the repo root (with TSGA_DATA and TSGA_OUT exported):
+~/venvs/tsga/bin/python tsga.py dataset=CIFAR num_epochs=1 n_train_episodes=3 n_val_episodes=4 n_test_episodes=4
+```
+
+**Sweeps** (queue-aware; run on the login node and re-run until all are submitted; default 5 h limit, override with
+`TIME=`; `MAX=` caps queued jobs, default 8):
 ```bash
 bash scripts/slurm/submit_sweep.sh scripts/slurm/sweep_datasets.txt          # TSGA vs OC-MAML, 12 runs
 bash scripts/slurm/submit_sweep.sh scripts/slurm/sweep_pseudo.txt            # pseudo=mix, 8 runs
 bash scripts/slurm/submit_sweep.sh scripts/slurm/sweep_pseudo_ablation.txt   # ablations, 12 runs
 ```
 
-**Outputs.** Each run folder holds `train_summary_statistics.csv` (per-epoch meta-train and validation accuracy),
-`test_summary_statistics.csv` (600 test tasks: accuracy, AUROC, 95% CIs, for the best and last checkpoints),
-`.hydra/` (config) and the checkpoints. `python evaluate.py <run_dir> ...` (or `sbatch scripts/slurm/eval.sbatch ...`)
-re-evaluates saved checkpoints and writes `eval_summary_statistics.csv`. [`results/`](results) holds these CSVs and the
-overrides for every run reported here (checkpoints stay on the cluster), plus `samples.npz`, 12 test images used for the
-pseudo-anomaly figure.
+**5. Read the results.** Job logs are in `/scratch/$USER/tsga/logs/`; jobs from `train.sbatch` write to
+`$TSGA_OUT/<dataset>/K<k>_<job name>_<job id>/`. Each run folder holds `train_summary_statistics.csv` (per-epoch
+meta-train and validation accuracy), `test_summary_statistics.csv` (600 test tasks: accuracy, AUROC, 95% CIs, for the
+best and last checkpoints), `.hydra/` (config) and the checkpoints.
 
-**Demo.** `jupyter notebook demo.ipynb`, from the repo root; needs `torch`, `numpy`, `pandas`, `matplotlib`.
+**6. Re-evaluate saved checkpoints** (writes `eval_summary_statistics.csv` into each run folder):
+```bash
+sbatch scripts/slurm/eval.sbatch <run_dir> [<run_dir> ...]
+```
+
+[`results/`](results) holds the CSVs and overrides for every run reported here (checkpoints stay on the cluster), plus
+`samples.npz`, 12 test images used for the pseudo-anomaly figure.
+
+**Demo** (laptop, no GPU or datasets): `jupyter notebook demo.ipynb` from the repo root; needs `torch`, `numpy`,
+`pandas`, `matplotlib`.
