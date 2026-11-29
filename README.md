@@ -78,8 +78,9 @@ Ablations (`conf/config.yaml`): `pseudo=none|cutpaste|shuffle|mix`, `pseudo_weig
 | Seeds | one run per setting, seed 0 (the paper averages 5 restarts) |
 
 ### Where this code differs from the paper
-The upstream release ships no config and differs from the paper in places; we kept the code as released and record the
-gaps here rather than guess at them.
+The upstream release ships no config and differs from the paper in places. We changed some of it toward the paper (Adam
+instead of AdamW, all gradients cleared each iteration, normal query images drawn without replacement, an optional
+multi-step loss); the remaining gaps are recorded here.
 - **Loss network input:** the paper's loss network takes the features and the predictions; the code takes the predictions
   only. This is the paper's own "label-only" ablation (its Table 6: 81.46 / 76.18 on CIFAR-FS at K = 10 / 2).
 - **Adapter:** no learned relative positional encoding (described in the paper); hidden size 32 here vs 4 or 8 in the
