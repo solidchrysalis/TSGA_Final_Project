@@ -1,0 +1,3 @@
+- dataset=CIFAR
+- seed=0
+- multi_step_loss=true

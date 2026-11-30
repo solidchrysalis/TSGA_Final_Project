@@ -1,19 +1,19 @@
-# Hydra config reconstructed for this repo (upstream ships no conf/).
-# Values marked (guess) are NOT from the paper/authors -- verify before reporting results.
-dataset: CIFAR          # MIN | CIFAR | OMN
+# Hydra config written for this repo (the upstream release ships none).
+# Comments say whether a value comes from the paper or is our choice.
+dataset: CIFAR          # MIN | CIFAR | OMN | FC | CUB
 folder: ${oc.env:TSGA_DATA,/scratch/${oc.env:USER}/tsga/data}   # hdf5 data root; fill it with scripts/download_datasets.py
 backbone: CONV4         # CONV4 | ResNet12 (ResNet12 files are missing upstream)
 anil: false
 pretrain: false
 pretrain_path: ""
 image_channels: 3
-image_height: 32        # 84 for MIN, 28 for OMN
+image_height: 32        # 84 for MIN and CUB, 28 for OMN
 image_width: 32
 num_filters: 64
-n_support: 10           # one-class support size: 2 or 10 per the paper's table (user-reported); run both
+n_support: 10           # one-class support size K: the paper reports 2 and 10
 n_query: 20             # total query size: 10 normal + 10 anomalous (supplement tests with 30 + 30; Omniglot has only 20 images per class)
-batch_size: 4           # tasks per meta-batch (paper, user-reported)
-n_inner_steps: 5        # SGD adaptation steps (paper, user-reported)
+batch_size: 4           # tasks per meta-batch (paper)
+n_inner_steps: 5        # SGD adaptation steps (paper)
 inner_lr: 0.01          # initial value (learned per step when mamlpp); supplement Table 4 MIN 0.01 column matches the headline result
 weight_decay: 0.0005
 mamlpp: true            # learn per-step/per-param lr + wd
@@ -25,16 +25,16 @@ pseudo: none            # pseudo-anomalies in the inner loop (our contribution):
 pseudo_at_test: true    # false: use pseudo-anomalies during meta-training only
 pseudo_weight: 1.0      # weight of the pseudo-anomaly term (0 = off, 1 = equal to the normals)
 dim_feedforward_loss: 4       # loss-net hidden size 4 (paper Sec 3.3)
-dim_feedforward_adapter: 32   # (guess)
-num_layers_adapter: 1         # (guess)
+dim_feedforward_adapter: 32   # our choice: the paper's headline size is not reported
+num_layers_adapter: 1         # our choice: the paper's headline size is not reported
 optimizer: Adam         # paper says Adam; upstream code used AdamW (default wd 0.01); compare with optimizer=AdamW
-outer_lr: 0.001         # (paper, user-reported)
-beta1: 0.9              # outer-optimizer Adam betas (paper, user-reported)
+outer_lr: 0.001         # (paper)
+beta1: 0.9              # outer-optimizer Adam betas (paper)
 beta2: 0.99
-num_epochs: 200         # 200 x 100 = 20000 iterations (paper, user-reported)
+num_epochs: 200         # 200 x 100 = 20000 iterations (paper)
 n_train_episodes: 100   # outer steps per epoch = validate every 100 iterations (paper)
-n_val_episodes: 160     # 160 random meta-val tasks (paper, user-reported)
-n_test_episodes: 600    # 600 random test tasks (paper, user-reported)
+n_val_episodes: 160     # 160 random meta-val tasks (paper)
+n_test_episodes: 600    # 600 random test tasks (paper)
 num_workers: 0
 device: 0
 seed: 0

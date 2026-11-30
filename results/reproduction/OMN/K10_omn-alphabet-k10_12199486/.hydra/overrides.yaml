@@ -1,0 +1,6 @@
+- dataset=OMN
+- image_channels=1
+- image_height=28
+- image_width=28
+- n_query=20
+- seed=0

@@ -1,0 +1,4 @@
+- dataset=CIFAR
+- num_layers_adapter=8
+- dim_feedforward_adapter=4
+- seed=0

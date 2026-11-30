@@ -1,0 +1,4 @@
+- dataset=CIFAR
+- n_support=10
+- n_query=20
+- seed=0

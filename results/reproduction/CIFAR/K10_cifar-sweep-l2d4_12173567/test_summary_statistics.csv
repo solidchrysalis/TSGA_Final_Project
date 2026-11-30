@@ -1,0 +1,2 @@
+params,epoch,best_val,test_acc,test_std,last_acc,last_std
+113602.00,95,81.42,82.31,8.34,84.12,7.52

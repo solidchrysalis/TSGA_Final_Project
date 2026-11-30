@@ -1,0 +1,3 @@
+- dataset=CIFAR
+- optimizer=Adam
+- seed=1
